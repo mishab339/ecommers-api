@@ -1,0 +1,17 @@
+import { z } from 'zod';
+import { ApiError } from './errors';
+
+export const objectIdSchema = z.string().regex(/^[a-f0-9]{24}$/i).toLowerCase();
+
+export const paginationSchema = z.object({
+  page: z.coerce.number().int().positive().max(1_000_000).default(1),
+  limit: z.coerce.number().int().positive().max(100).default(20),
+});
+
+export function validate<T>(schema: z.ZodType<T>, value: unknown, message: string, status = 422): T {
+  const result = schema.safeParse(value);
+  if (!result.success) {
+    throw new ApiError(status, message);
+  }
+  return result.data;
+}

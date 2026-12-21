@@ -1,0 +1,39 @@
+name: API checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Generate ephemeral test secret
+        run: echo "JWT_SECRET=$(openssl rand -hex 48)" >> "$GITHUB_ENV"
+      - name: Build and wait for API and replica set
+        run: docker compose up -d --build --wait --wait-timeout 150
+      - name: Check published API specification
+        run: curl --fail --silent http://127.0.0.1:3000/openapi.json > /dev/null
+      - name: Run tests with coverage
+        run: docker compose run --build --rm -T test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage/
+      - name: Package tested API image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker tag "$(docker compose images -q api)" "riolabs-api:$GITHUB_SHA"
+          docker save "riolabs-api:$GITHUB_SHA" | gzip > riolabs-api.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: riolabs-api-image
+          path: riolabs-api.tar.gz
+      - name: Stop disposable services
+        if: always()
+        run: docker compose down --volumes
+
