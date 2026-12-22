@@ -1,3 +1,4 @@
+import type { Request, RequestHandler } from 'express';
 import { z } from 'zod';
 import { ApiError } from './errors';
 
@@ -14,4 +15,11 @@ export function validate<T>(schema: z.ZodType<T>, value: unknown, message: strin
     throw new ApiError(status, message);
   }
   return result.data;
+}
+
+export function validateRequest(parse: (req: Request) => unknown): RequestHandler {
+  return (req, res, next) => {
+    res.locals.input = parse(req);
+    next();
+  };
 }

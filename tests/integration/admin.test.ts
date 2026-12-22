@@ -19,7 +19,7 @@ let adminId: string;
 
 async function login(email: string): Promise<string> {
   const result = await api.post('/api/v1/auth/login').send({ email, password }).expect(200);
-  return 'Bearer ' + result.body.accessToken;
+  return 'Bearer ' + result.body.data.accessToken;
 }
 
 beforeAll(async () => {
@@ -31,8 +31,8 @@ beforeAll(async () => {
   admin = await login(account.email);
   const result = await api.post('/api/v1/auth/register')
     .send({ name: 'Customer', email: 'user@example.com', password }).expect(201);
-  customerId = result.body.user.id;
-  customer = await login(result.body.user.email);
+  customerId = result.body.data.user.id;
+  customer = await login(result.body.data.user.email);
 });
 
 afterAll(async () => {
@@ -46,9 +46,9 @@ it('restricts administration, paginates users and enforces deactivation', async 
   await api.get(users).expect(401);
   await api.get(users).set('Authorization', customer).expect(403);
   const result = await api.get(users + '?limit=1').set('Authorization', admin).expect(200);
-  expect(result.body.total).toBe(2);
-  expect(result.body.users).toHaveLength(1);
-  expect(result.body.users[0]).not.toHaveProperty('passwordHash');
+  expect(result.body.data.total).toBe(2);
+  expect(result.body.data.users).toHaveLength(1);
+  expect(result.body.data.users[0]).not.toHaveProperty('passwordHash');
   const status = (id: string, isActive: boolean) => api.patch(users + '/' + id + '/status')
     .set('Authorization', admin).send({ isActive });
   await status(adminId, false).expect(409);
@@ -60,7 +60,7 @@ it('restricts administration, paginates users and enforces deactivation', async 
 
 async function create(name: string, parentId: string | null = null): Promise<string> {
   const response = await api.post(categories).set('Authorization', admin).send({ name, parentId }).expect(201);
-  return response.body.category.id;
+  return response.body.data.category.id;
 }
 
 const move = (id: string, parentId: string | null) =>
@@ -72,7 +72,7 @@ it('builds the tree, prevents invalid moves and protects child categories', asyn
   const phones = await create('Phones', root);
   const android = await create('Android', phones);
   const tree = await api.get(categories + '/tree').expect(200);
-  expect(tree.body.categories[0].children[0].children[0].id).toBe(android);
+  expect(tree.body.data.categories[0].children[0].children[0].id).toBe(android);
   await move(root, android).expect(409);
   await move(root, root).expect(409);
   await move(root, new mongoose.Types.ObjectId().toString()).expect(409);
@@ -80,8 +80,8 @@ it('builds the tree, prevents invalid moves and protects child categories', asyn
   await move(android, null).expect(200);
   await api.delete(categories + '/' + phones).set('Authorization', admin).expect(204);
   const list = await api.get(categories).expect(200);
-  expect(list.body.categories).toHaveLength(2);
-  expect(list.body.categories.every((item: { parentId: string | null }) => item.parentId === null)).toBe(true);
+  expect(list.body.data.categories).toHaveLength(2);
+  expect(list.body.data.categories.every((item: { parentId: string | null }) => item.parentId === null)).toBe(true);
 });
 
 it('rejects conflicting concurrent moves', async () => {
@@ -90,5 +90,3 @@ it('rejects conflicting concurrent moves', async () => {
   const responses = await Promise.all([move(a, b), move(b, a)]);
   expect(responses.map(response => response.status).sort()).toEqual([200, 409]);
 });
-
-

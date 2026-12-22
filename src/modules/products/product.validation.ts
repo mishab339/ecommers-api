@@ -46,3 +46,6 @@ export function validateProductId(id: unknown) {
 export function validateProductLookup(id: unknown) {
   return validate(objectIdSchema, id, 'Product not found', 404);
 }
+
+export type ProductQuery = z.infer<typeof productQuerySchema>;
+export type NewProduct = z.infer<typeof createProductSchema>;

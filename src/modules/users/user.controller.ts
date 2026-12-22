@@ -1,29 +1,15 @@
 import type { RequestHandler } from 'express';
-import { validateUserQuery, validateUserStatus } from './user.validation';
-import { User } from './user.model';
+import { sendSuccess } from '../../middleware/response';
+import * as userService from './user.service';
 
-export const listUsers: RequestHandler = async (req, res) => {
-  const { page, limit } = validateUserQuery(req.query);
-  const [records, total] = await Promise.all([
-    User.find().sort({ _id: -1 }).skip((page - 1) * limit).limit(limit),
-    User.countDocuments(),
-  ]);
-  const users = records.map(({ id, name, email, role, isActive }) => ({
-    id, name, email, role, isActive,
-  }));
-  res.json({ users, total, page, limit });
+export const listUsers: RequestHandler = async (_req, res) => {
+  const { input } = res.locals;
+  const data = await userService.listUsers(input);
+  sendSuccess(res, data);
 };
 
-export const updateUserStatus: RequestHandler = async (req, res) => {
-  const { userId, body } = validateUserStatus(req.params.id, req.body);
-  if (!body.isActive && userId === res.locals.user.id) {
-    res.status(409).json({ error: 'You cannot deactivate your own account' });
-    return;
-  }
-  const user = await User.findByIdAndUpdate(userId, body, { new: true });
-  if (!user) {
-    res.status(404).json({ error: 'User not found' });
-    return;
-  }
-  res.json({ user: { id: user.id, isActive: user.isActive } });
+export const updateUserStatus: RequestHandler = async (_req, res) => {
+  const { input } = res.locals;
+  const user = await userService.updateUserStatus(res.locals.user.id, input.userId, input.body.isActive);
+  sendSuccess(res, { user });
 };

@@ -27,6 +27,7 @@ services:
     environment:
       MONGODB_URI: mongodb://mongo:27017/riolabs?replicaSet=rs0
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
     depends_on:
       mongo:

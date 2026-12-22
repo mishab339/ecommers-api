@@ -54,9 +54,9 @@ Create the administrator once and save the generated password. To run compiled c
 
 Open [Swagger UI](http://localhost:3000/docs/) or import the [OpenAPI JSON](http://localhost:3000/openapi.json). The base path is `/api/v1`. Check `GET /api/v1/health` for liveness. In Swagger, use **Try it out** and replace sample IDs with returned IDs.
 
-1. Call `POST /auth/login` with the administrator email and password. Copy `accessToken` into **Authorize** without the Bearer prefix. Tokens last one hour.
-2. Create a root through `POST /categories` with `{"name":"Electronics"}`. Create a child using the returned `category.id` as `parentId`. Inspect `GET /categories/tree`.
-3. Call `POST /products` using the child ID in the following body. Save `product._id`.
+1. Call `POST /auth/login` with the administrator email and password. Copy `data.accessToken` into **Authorize** without the Bearer prefix. Access tokens last up to 15 minutes.
+2. Create a root through `POST /categories` with `{"name":"Electronics"}`. Create a child using the returned `data.category.id` as `parentId`. Inspect `GET /categories/tree`.
+3. Call `POST /products` using the child ID in the following body. Save `data.product._id`.
 
 ```json
 {
@@ -75,15 +75,31 @@ Open [Swagger UI](http://localhost:3000/docs/) or import the [OpenAPI JSON](http
 7. Cancel using `PATCH /orders/{id}/cancel` with no body. To test fulfillment, create another order and switch back to the admin token. Send `{"status":"Confirmed"}` to `PATCH /orders/{id}/status`, then advance one step at a time.
 8. As admin, list accounts through `GET /users` and toggle a customer using `PATCH /users/{id}/status` with `{"isActive":false}` or `{"isActive":true}`.
 
+## Session management
+
+Each login creates an independent session. Keep the token pair private. Send the access token in the Authorization header as `Bearer <accessToken>`. The response data includes `expiresIn` in seconds and an absolute `refreshExpiresAt` date seven days from login.
+
+- Send `POST /api/v1/auth/refresh` with JSON `{"refreshToken":"<current refresh token>"}` when the access token expires. No bearer header is required. Replace both saved tokens and update Swagger Authorize. Only one simultaneous exchange can succeed. Refreshing leaves the original seven-day deadline in place.
+- Send `POST /api/v1/auth/logout` with the current bearer token and no body. A 204 response means that session has ended. Discard both tokens. Other devices remain signed in. If the access token already expired, refresh it first.
+- MongoDB stores only a SHA-256 digest of the random refresh token. A session lookup enforces expiration and revocation on every protected request. Tokens issued before session support require a fresh login.
+
 ## Design and business rules
 
-- Routes apply middleware and dispatch to module controllers. Each module defines request rules in a matching validation file. Controllers use the validated values to call services or models and format HTTP responses. Shared ID and pagination rules live in src/middleware/validation.ts. The order service owns checkout and inventory transactions. JWT middleware loads the current user on each protected request, so role and account status changes apply immediately. Public registration creates customers only. Passwords use bcrypt with cost 12.
+- Routes apply middleware and dispatch to module controllers. Each module defines request rules in a matching validation file. Route middleware validates inputs. Controllers call services and send responses. Only services access the database and enforce business rules. Shared ID and pagination rules live in src/middleware/validation.ts. The order service owns checkout and inventory transactions. JWT middleware loads the current user on each protected request, so role and account status changes apply immediately. Public registration creates customers only. Passwords use bcrypt with cost 12.
 - Categories use flat parent references in a versioned catalog document. Tree construction is iterative. A move cannot create a cycle or duplicate a sibling name. Set parentId to null to move to the root. Deletion requires no children or assigned non-deleted products. There is no fixed hierarchy depth. The catalog must fit MongoDB's 16 MB document limit.
 - Product writes synchronize with catalog revisions. SKU values are uppercase and remain reserved after soft deletion. Only admins can list inactive products through `GET /products/admin`.
 - Checkout accepts up to 100 distinct products with 1 to 1,000 units per line. A transaction conditionally decrements stock, snapshots server prices and stores the order. Arithmetic uses integer cents. If any line fails, the transaction rolls back.
 - Fulfillment follows Pending -> Confirmed -> Processing -> Shipped -> Delivered. Customers can cancel their own unshipped orders strictly before 24 hours. Admins can cancel unshipped orders without that time limit. Cancellation restores stock transactionally. Delivered and Cancelled are final.
-- Failed requests return an error field. Common responses include 400 malformed JSON, 401 missing or invalid token, 403 wrong role, 404 unavailable resource, 409 state conflict, 422 invalid input and 429 throttling. Request IDs appear in `X-Request-Id`.
-- Limits are 120 requests per minute per IP and 30 combined login and registration attempts per 15 minutes per IP. The counters are process-local. JSON bodies are limited to 32 KB.
+- All API JSON responses include success, message and data. Failures set data to null and may include errors keyed by field. HTTP 204 responses have no body. Common responses include 400 malformed JSON, 401 missing or invalid token, 403 wrong role, 404 unavailable resource, 409 state conflict, 422 invalid input and 429 throttling. Request IDs appear in `X-Request-Id`.
+- Limits are 120 requests per minute per IP and 30 combined login, registration and refresh attempts per 15 minutes per IP. The counters are process-local. JSON bodies are limited to 32 KB.
+
+## Logging
+
+The API writes structured JSON to standard output with Pino. Set `LOG_LEVEL` to `trace`, `debug`, `info`, `warn`, `error`, `fatal` or `silent`. The default is `info` outside tests and `silent` in tests. Restart the API after changing the environment.
+
+Match the response header `X-Request-Id` to `reqId` in the logs. The HTTP completion event includes method, matched route, status and duration in milliseconds. Requests that fail before matching a route omit the route. Service events include the actor ID after authentication. Order changes are recorded after transaction commit.
+
+Use `docker compose logs -f api` to follow container output. Use constant messages and structured identifiers. Never pass a request body, raw exception text, credentials or tokens into a message. The logger strips configured sensitive fields and suppresses raw error details. Retention and forwarding are handled by the host. The admin creation command prints a one-time password directly to the operator, so keep that terminal output private.
 
 ## Tests and delivery
 

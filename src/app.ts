@@ -1,3 +1,4 @@
+import { sendSuccess, sendError } from './middleware/response';
 import swaggerUi from 'swagger-ui-express';
 import { openApi } from './config/openapi';
 import { productRoutes } from './modules/products/product.routes';
@@ -16,7 +17,7 @@ export function createApp(secret: string, origins: string[] = []): express.Expre
   app.use('/docs', swaggerUi.serveFiles(openApi), swaggerUi.setup(openApi, { customSiteTitle: 'RioLabs API' }));
 
   app.get('/api/v1/health', (_req, res) => {
-    res.json({ status: 'ok' });
+    sendSuccess(res, { status: 'ok' });
   });
   app.use('/api/v1/products', productRoutes(secret));
   app.use('/api/v1/orders', orderRoutes(secret));
@@ -25,9 +26,8 @@ export function createApp(secret: string, origins: string[] = []): express.Expre
   app.use('/api/v1/auth', authRoutes(secret));
 
   app.use((_req, res) => {
-    res.status(404).json({ error: 'Route not found' });
+    sendError(res, 404, 'Route not found');
   });
   app.use(handleError);
   return app;
 }
-

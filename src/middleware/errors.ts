@@ -1,3 +1,4 @@
+import { sendError } from './response';
 import type { ErrorRequestHandler } from 'express';
 import mongoose from 'mongoose';
 
@@ -13,15 +14,15 @@ export const handleError: ErrorRequestHandler = (error, req, res, next) => {
   }
 
   if (error instanceof ApiError) {
-    res.status(error.status).json({ error: error.message, fields: error.fields });
+    sendError(res, error.status, error.message, error.fields);
     return;
   }
   if (error?.code === 11000 || error instanceof mongoose.Error.VersionError) {
-    res.status(409).json({ error: 'Record conflict' });
+    sendError(res, 409, 'Record conflict');
     return;
   }
   if (error instanceof mongoose.Error.ValidationError || error instanceof mongoose.Error.CastError) {
-    res.status(422).json({ error: 'Invalid data' });
+    sendError(res, 422, 'Invalid data');
     return;
   }
   const status = error?.status;
@@ -31,15 +32,18 @@ export const handleError: ErrorRequestHandler = (error, req, res, next) => {
       413: 'Request body too large',
       415: 'Unsupported content encoding or charset',
     };
-    res.status(status).json({ error: messages[status] ?? 'Invalid request' });
+    sendError(res, status, messages[status] ?? 'Invalid request');
     return;
   }
 
   const unavailable = error instanceof mongoose.Error.MongooseServerSelectionError ||
     error instanceof mongoose.mongo.MongoNetworkError ||
     error instanceof mongoose.mongo.MongoServerSelectionError;
-  req.log.error({ status: unavailable ? 503 : 500, route: req.route?.path }, 'Request failed');
-  res.status(unavailable ? 503 : 500).json({
-    error: unavailable ? 'Service temporarily unavailable' : 'Internal server error',
-  });
+  req.log.error({
+    event: 'http.failure',
+    status: unavailable ? 503 : 500,
+    route: req.route?.path,
+    cause: unavailable ? 'database_unavailable' : error instanceof TypeError ? 'type_error' : 'unexpected',
+  }, 'Request failed');
+  sendError(res, unavailable ? 503 : 500, unavailable ? 'Service temporarily unavailable' : 'Internal server error');
 };

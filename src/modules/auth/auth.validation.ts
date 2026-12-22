@@ -22,3 +22,11 @@ export function validateRegistration(body: unknown) {
 export function validateLogin(body: unknown) {
   return validate(loginSchema, body, 'Invalid login data');
 }
+
+const refreshTokenSchema = z.strictObject({
+  refreshToken: z.string().regex(/^[a-f0-9]{64}$/),
+});
+
+export function validateRefreshToken(body: unknown) {
+  return validate(refreshTokenSchema, body, 'Invalid refresh token');
+}

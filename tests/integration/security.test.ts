@@ -28,7 +28,7 @@ it('allows browser access only for configured origins', async () => {
 it('rejects unsupported, malformed and oversized input without echoing it', async () => {
   await request(app).post(login).type('text').send('example').expect(415);
   await request(app).post(login).type('json').send('{"password":"private"')
-    .expect(400, { error: 'Malformed request' });
+    .expect(400, { success: false, data: null, message: 'Malformed request' });
   await request(app).post(login).send({ password: 'x'.repeat(33000) }).expect(413);
   await request(app).post(login).send({ email: { invalid: true }, password: 'example-password' }).expect(422);
 });
@@ -37,7 +37,7 @@ it('returns generic errors when storage fails', async () => {
   const find = jest.spyOn(User.collection, 'findOne').mockRejectedValue(new Error('private details'));
   try {
     await request(app).post(login).send({ email: 'test@example.com', password: 'example-password' })
-      .expect(500, { error: 'Internal server error' });
+      .expect(500, { success: false, data: null, message: 'Internal server error' });
   } finally {
     find.mockRestore();
   }
