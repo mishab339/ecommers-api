@@ -1,8 +1,8 @@
-import { getLogger } from '../../config/logger';
+import { getLogger } from '@/config/logger';
 import mongoose, { Types } from 'mongoose';
-import { Product } from '../products/product.model';
-import { ApiError } from '../../middleware/errors';
-import { Catalog, type Category } from './category.model';
+import { Product } from '@/modules/products/product.model';
+import { ApiError } from '@/middleware/errors';
+import { Catalog, type Category } from '@/modules/categories/category.model';
 
 interface TreeNode extends Category {
   children: TreeNode[];

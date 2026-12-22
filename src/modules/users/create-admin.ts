@@ -1,7 +1,7 @@
-import * as userService from './user.service';
+import * as userService from '@/modules/users/user.service';
 import { z } from 'zod';
 import { connectDatabase, disconnectDatabase } from '../../config/database';
-import { env } from '../../config/env';
+import { env } from '@/config/env';
 
 async function createAdmin(): Promise<void> {
   const email = z.string().trim().toLowerCase().max(254).email().safeParse(process.argv[2]);

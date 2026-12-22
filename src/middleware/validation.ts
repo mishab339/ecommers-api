@@ -1,8 +1,8 @@
 import type { Request, RequestHandler } from 'express';
-import { z } from 'zod';
+import { z } from '../config/zod';
 import { ApiError } from './errors';
 
-export const objectIdSchema = z.string().regex(/^[a-f0-9]{24}$/i).toLowerCase();
+export const objectIdSchema = z.string().regex(/^[a-fA-F0-9]{24}$/).toLowerCase();
 
 export const paginationSchema = z.object({
   page: z.coerce.number().int().positive().max(1_000_000).default(1),

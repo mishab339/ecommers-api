@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { RequestHandler } from 'express';
 import type { Logger } from 'pino';
 import pinoHttp from 'pino-http';
-import { logger, requestContext } from '../config/logger';
+import { logger, requestContext } from '@/config/logger';
 
 export function requestLogger(baseLogger: Logger = logger): RequestHandler {
   const httpLogger = pinoHttp({

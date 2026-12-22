@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express';
-import { sendSuccess } from '../../middleware/response';
-import * as productService from './product.service';
+import { sendSuccess } from '@/middleware/response';
+import * as productService from '@/modules/products/product.service';
 
 export const listProducts = (includeInactive: boolean): RequestHandler => async (_req, res) => {
   const { input } = res.locals;

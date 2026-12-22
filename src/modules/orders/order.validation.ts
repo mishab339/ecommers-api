@@ -1,20 +1,20 @@
-import { z } from 'zod';
-import { objectIdSchema, paginationSchema, validate } from '../../middleware/validation';
-import { statuses } from './order.model';
+import { z } from '@/config/zod';
+import { objectIdSchema, paginationSchema, validate } from '@/middleware/validation';
+import { statuses } from '@/modules/orders/order.model';
 
-const orderItemSchema = z.strictObject({
+export const orderItemSchema = z.strictObject({
   productId: objectIdSchema,
   quantity: z.number().int().min(1).max(1000),
 });
 
-const createOrderSchema = z.strictObject({
+export const createOrderSchema = z.strictObject({
   items: z.array(orderItemSchema).min(1).max(100).refine(items => {
     const productIds = new Set(items.map(item => item.productId));
     return productIds.size === items.length;
   }),
 });
 
-const orderStatusSchema = z.object({
+export const orderStatusSchema = z.object({
   orderId: objectIdSchema,
   body: z.strictObject({ status: z.enum(statuses) }),
 });

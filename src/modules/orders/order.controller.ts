@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express';
-import { sendSuccess } from '../../middleware/response';
-import * as orderService from './order.service';
+import { sendSuccess } from '@/middleware/response';
+import * as orderService from '@/modules/orders/order.service';
 
 export const createOrder: RequestHandler = async (_req, res) => {
   const { input } = res.locals;

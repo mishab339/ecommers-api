@@ -1,5 +1,5 @@
-import { sendError } from './response';
-import { requestLogger } from './requestLogger';
+import { sendError } from '@/middleware/response';
+import { requestLogger } from '@/middleware/requestLogger';
 import cors from "cors";
 import express from "express";
 import { rateLimit } from "express-rate-limit";

@@ -1,3 +1,4 @@
+
 import { buildTree, validateCategory } from '../../src/modules/categories/category.service';
 
 const root = { id: '1', name: 'Electronics', parentId: null };

@@ -1,8 +1,8 @@
-import { getLogger } from '../../config/logger';
-import { ApiError } from '../../middleware/errors';
+import { getLogger } from '@/config/logger';
+import { ApiError } from '@/middleware/errors';
 import mongoose from 'mongoose';
-import { Product } from '../products/product.model';
-import { Order, type Status } from './order.model';
+import { Product } from '@/modules/products/product.model';
+import { Order, type Status } from '@/modules/orders/order.model';
 
 const transitions: Record<Status, Status[]> = {
   Pending: ['Confirmed', 'Cancelled'],

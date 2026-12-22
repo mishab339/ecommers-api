@@ -3,9 +3,9 @@ import bcrypt from 'bcrypt';
 import { isObjectIdOrHexString } from 'mongoose';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
-import { ApiError } from '../../middleware/errors';
-import { User, type Role } from '../users/user.model';
-import { Session } from './session.model';
+import { ApiError } from '@/middleware/errors';
+import { User, type Role } from '@/modules/users/user.model';
+import { Session } from '@/modules/auth/session.model';
 
 const accessLifetimeSeconds = 15 * 60;
 const sessionLifetimeMs = 7 * 24 * 60 * 60 * 1000;

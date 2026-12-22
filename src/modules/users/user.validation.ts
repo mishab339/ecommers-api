@@ -1,7 +1,7 @@
-import { z } from 'zod';
-import { objectIdSchema, paginationSchema, validate } from '../../middleware/validation';
+import { z } from '@/config/zod';
+import { objectIdSchema, paginationSchema, validate } from '@/middleware/validation';
 
-const userStatusSchema = z.object({
+export const userStatusSchema = z.object({
   userId: objectIdSchema,
   body: z.strictObject({ isActive: z.boolean() }),
 });

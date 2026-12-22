@@ -1,4 +1,4 @@
-import { sendError } from './response';
+import { sendError } from '@/middleware/response';
 import type { ErrorRequestHandler } from 'express';
 import mongoose from 'mongoose';
 

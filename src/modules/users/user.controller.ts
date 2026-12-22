@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express';
-import { sendSuccess } from '../../middleware/response';
-import * as userService from './user.service';
+import { sendSuccess } from '@/middleware/response';
+import * as userService from '@/modules/users/user.service';
 
 export const listUsers: RequestHandler = async (_req, res) => {
   const { input } = res.locals;

@@ -1,10 +1,10 @@
-import { getLogger } from '../../config/logger';
-import { ApiError } from '../../middleware/errors';
+import { getLogger } from '@/config/logger';
+import { ApiError } from '@/middleware/errors';
 import mongoose, { type FilterQuery } from 'mongoose';
 import type { ProductChanges, ProductQuery, NewProduct } from './product.validation';
-import { Catalog } from '../categories/category.model';
-import { readCategories } from '../categories/category.service';
-import { Product } from './product.model';
+import { Catalog } from '@/modules/categories/category.model';
+import { readCategories } from '@/modules/categories/category.service';
+import { Product } from '@/modules/products/product.model';
 
 async function categoryAndDescendantIds(root: string): Promise<string[]> {
   const children = new Map<string, string[]>();

@@ -1,12 +1,12 @@
-import { z } from 'zod';
-import { objectIdSchema, validate } from '../../middleware/validation';
+import { z } from '@/config/zod';
+import { objectIdSchema, validate } from '@/middleware/validation';
 
-const createCategorySchema = z.strictObject({
+export const createCategorySchema = z.strictObject({
   name: z.string().trim().min(1).max(120),
   parentId: objectIdSchema.nullable().optional(),
 });
 
-const updateCategorySchema = createCategorySchema.partial().refine(data => Object.keys(data).length > 0);
+export const updateCategorySchema = createCategorySchema.partial().refine(data => Object.keys(data).length > 0);
 
 export function validateCategoryId(id: unknown) {
   return validate(objectIdSchema, id, 'Invalid category ID');

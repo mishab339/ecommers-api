@@ -1,22 +1,23 @@
-import { z } from 'zod';
+import { z } from '@/config/zod';
 import { objectIdSchema, paginationSchema, validate } from '../../middleware/validation';
 
-const priceSchema = z.number().min(0).max(10_000_000).multipleOf(0.01);
+const cent = 0.01;
+const priceSchema = z.number().min(0).max(10_000_000).multipleOf(cent).openapi({ multipleOf: cent });
 
-const createProductSchema = z.strictObject({
+export const createProductSchema = z.strictObject({
   name: z.string().trim().min(1).max(160),
   sku: z.string().trim().min(1).max(64).toUpperCase(),
   description: z.string().trim().max(3000).optional(),
-  price: priceSchema.positive(),
-  salePrice: priceSchema.nullable().optional(),
+  price: priceSchema.positive().openapi({ multipleOf: cent }),
+  salePrice: priceSchema.nullable().optional().openapi({ multipleOf: cent }),
   stock: z.number().int().min(0).max(100_000_000),
   categoryId: objectIdSchema,
   status: z.enum(['active', 'inactive']).optional(),
 });
 
-const updateProductSchema = createProductSchema.partial().refine(data => Object.keys(data).length > 0);
+export const updateProductSchema = createProductSchema.partial().refine(data => Object.keys(data).length > 0);
 
-const productQuerySchema = z.strictObject({
+export const productQuerySchema = z.strictObject({
   ...paginationSchema.shape,
   search: z.string().trim().min(1).max(100).optional(),
   categoryId: objectIdSchema.optional(),
