@@ -5,16 +5,11 @@ import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { authorize } from "@/modules/auth/middlewares/auth.middleware";
 import * as authController from "@/modules/auth/auth.controller";
+import { createAuthRateLimit } from "@/middleware/rate-limit";
 
 export function authRoutes(secret: string): Router {
   const router = Router();
-  const limit = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 30,
-    standardHeaders: "draft-7",
-    legacyHeaders: false,
-    handler: (_req, res) => sendError(res, 429, "Too many attempts"),
-  });
+  const limit = createAuthRateLimit();
 
   /**
    * @openapi

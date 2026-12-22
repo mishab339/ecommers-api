@@ -1,9 +1,10 @@
-import { sendError } from '@/middleware/response';
-import { requestLogger } from '@/middleware/requestLogger';
+import { sendError } from "@/middleware/response";
+import { requestLogger } from "@/middleware/requestLogger";
 import cors from "cors";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
+import { createGlobalRateLimit } from "@/middleware/rate-limit";
 
 export function configureSecurity(
   app: express.Express,
@@ -16,15 +17,7 @@ export function configureSecurity(
     res.set("Cache-Control", "no-store");
     next();
   });
-  app.use(
-    rateLimit({
-      windowMs: 60_000,
-      limit: 120,
-      standardHeaders: "draft-7",
-      legacyHeaders: false,
-      handler: (_req, res) => sendError(res, 429, "Too many requests"),
-    }),
-  );
+  app.use(createGlobalRateLimit());
   app.use(
     cors({
       origin: origins,
@@ -33,12 +26,13 @@ export function configureSecurity(
       exposedHeaders: ["X-Request-Id"],
     }),
   );
+
   app.use((req, res, next) => {
     const hasBody =
       req.headers["transfer-encoding"] ||
       Number(req.headers["content-length"]) > 0;
     if (hasBody && !req.is("application/json")) {
-      sendError(res, 415, 'Expected application/json');
+      sendError(res, 415, "Expected application/json");
       return;
     }
     next();
