@@ -3,7 +3,7 @@ import { validate } from "@/middleware/validation";
 import { ApiError } from "@/middleware/errors";
 
 export const loginSchema = z.strictObject({
-  email: z.email().trim().toLowerCase().max(254),
+  email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
   password: z
     .string()
     .min(8)

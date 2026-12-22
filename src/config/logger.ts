@@ -37,8 +37,8 @@ export function createLogger(
       base: { service: "riolabs-api" },
       timestamp: pino.stdTimeFunctions.isoTime,
       redact: { paths: redactPaths, remove: true },
-      // Show real errors when debugging locally; sanitize in production if required
-      ...(isProd && {
+      // Show real errors only in development; sanitize in test/production
+      ...((isProd || isTest) && {
         serializers: {
           err: () => ({ message: "Error details suppressed" }),
           error: () => ({ message: "Error details suppressed" }),
