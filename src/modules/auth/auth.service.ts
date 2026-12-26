@@ -1,4 +1,5 @@
-import { getLogger } from '../../config/logger';
+import { env } from '@/config/env';
+import { getLogger } from '@/config/logger';
 import bcrypt from 'bcrypt';
 import { isObjectIdOrHexString } from 'mongoose';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
@@ -25,14 +26,13 @@ function generateTokens() {
 function tokenResponse(
   session: InstanceType<typeof Session>,
   refreshToken: string,
-  secret: string,
 ) {
   const remainingSeconds = Math.floor((session.expiresAt.getTime() - Date.now()) / 1000);
   if (remainingSeconds < 1) {
     throw new ApiError(401, 'Session expired');
   }
   const expiresIn = Math.min(accessLifetimeSeconds, remainingSeconds);
-  const accessToken = jwt.sign({ sid: session._id.toString() }, secret, {
+  const accessToken = jwt.sign({ sid: session._id.toString() }, env.JWT_SECRET, {
     subject: session.userId,
     jwtid: session.accessTokenId,
     issuer: 'riolabs',
@@ -42,7 +42,7 @@ function tokenResponse(
   return { accessToken, refreshToken, tokenType: 'Bearer', expiresIn, refreshExpiresAt: session.expiresAt };
 }
 
-export async function startSession(userId: string, secret: string) {
+export async function startSession(userId: string) {
   const { refreshToken, credentials } = generateTokens();
   const session = await Session.create({
     userId,
@@ -50,10 +50,10 @@ export async function startSession(userId: string, secret: string) {
     expiresAt: new Date(Date.now() + sessionLifetimeMs),
   });
   getLogger().info({ event: 'auth.login', userId }, 'Signed in');
-  return tokenResponse(session, refreshToken, secret);
+  return tokenResponse(session, refreshToken);
 }
 
-export async function refreshSession(currentToken: string, secret: string) {
+export async function refreshSession(currentToken: string) {
   const { refreshToken, credentials } = generateTokens();
   // Matching and rotating in one write lets only one concurrent refresh succeed.
   const session = await Session.findOneAndUpdate(
@@ -66,7 +66,7 @@ export async function refreshSession(currentToken: string, secret: string) {
     throw new ApiError(401, 'Invalid or expired refresh token');
   }
   getLogger().info({ event: 'auth.refresh', userId: session.userId }, 'Session refreshed');
-  return tokenResponse(session, refreshToken, secret);
+  return tokenResponse(session, refreshToken);
 }
 
 export async function endSession(sessionId: string): Promise<void> {
@@ -75,13 +75,13 @@ export async function endSession(sessionId: string): Promise<void> {
 }
 
 
-function verifyAccessToken(header: string | undefined, secret: string) {
+function verifyAccessToken(header: string | undefined) {
   const token = header?.match(/^Bearer ([^\s]+)$/i)?.[1];
   if (!token) {
     return null;
   }
   try {
-    const claims = jwt.verify(token, secret, { algorithms: ['HS256'], issuer: 'riolabs' });
+    const claims = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'], issuer: 'riolabs' });
     if (typeof claims === 'string' || !claims.exp || typeof claims.jti !== 'string' ||
         !isObjectIdOrHexString(claims.sid) || !isObjectIdOrHexString(claims.sub)) {
       return null;
@@ -92,8 +92,8 @@ function verifyAccessToken(header: string | undefined, secret: string) {
   }
 }
 
-export async function authenticate(header: string | undefined, secret: string, allowed: Role[]) {
-  const claims = verifyAccessToken(header, secret);
+export async function authenticate(header: string | undefined, allowed: Role[]) {
+  const claims = verifyAccessToken(header);
   if (!claims) {
     throw new ApiError(401, 'Authentication required');
   }
@@ -133,12 +133,12 @@ export async function register({ name, email, password }: { name: string; email:
   }
 }
 
-export async function login({ email, password }: { email: string; password: string }, secret: string) {
+export async function login({ email, password }: { email: string; password: string }) {
   const user = await User.findOne({ email }).select('+passwordHash');
   const passwordMatches = await bcrypt.compare(password, user?.passwordHash ?? await fallbackPasswordHash);
   if (!user?.isActive || !passwordMatches) {
     getLogger().warn({ event: 'auth.login_rejected' }, 'Sign-in rejected');
     throw new ApiError(401, 'Invalid credentials');
   }
-  return startSession(user.id, secret);
+  return startSession(user.id);
 }

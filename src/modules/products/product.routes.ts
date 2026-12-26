@@ -4,7 +4,7 @@ import { Router } from "express";
 import { authorize } from "@/modules/auth/middlewares/auth.middleware";
 import * as productController from "@/modules/products/product.controller";
 
-export function productRoutes(secret: string): Router {
+export function productRoutes(): Router {
   const router = Router();
 
   /**
@@ -84,7 +84,7 @@ export function productRoutes(secret: string): Router {
    */
   router.get(
     "/admin",
-    authorize(secret, "admin"),
+    authorize("admin"),
     validateRequest((req) => rules.validateProductQuery(req.query)),
     productController.listProducts(true),
   );
@@ -126,7 +126,7 @@ export function productRoutes(secret: string): Router {
     validateRequest((req) => rules.validateProductLookup(req.params.id)),
     productController.getProduct,
   );
-  router.use(authorize(secret, "admin"));
+  router.use(authorize("admin"));
 
   /**
    * @openapi

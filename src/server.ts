@@ -6,7 +6,7 @@ import { createApp } from "@/app";
 async function start(): Promise<void> {
   await connectDatabase(env.MONGODB_URI);
 
-  const server = createApp(env.JWT_SECRET, env.CORS_ORIGINS).listen(
+  const server = createApp().listen(
     env.PORT,
     () => {
       logger.info({ port: env.PORT }, "API listening");

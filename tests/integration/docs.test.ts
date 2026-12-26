@@ -7,7 +7,7 @@ import { productRoutes } from '../../src/modules/products/product.routes';
 import request from 'supertest';
 import { createApp } from '../../src/app';
 
-const app = createApp('documentation-tests');
+const app = createApp();
 
 it('serves the interactive explorer and its local assets', async () => {
   await request(app).get('/docs/').expect(200).expect(/swagger-ui-bundle/);
@@ -52,7 +52,7 @@ it('documents every registered module route exactly once', async () => {
   const expected = ['get /health'];
   const routers = { auth: authRoutes, users: userRoutes, categories: categoryRoutes, products: productRoutes, orders: orderRoutes };
   for (const [name, createRouter] of Object.entries(routers)) {
-    for (const layer of createRouter('documentation-tests').stack) {
+    for (const layer of createRouter().stack) {
       if (!layer.route) {
         continue;
       }

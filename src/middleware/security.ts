@@ -2,14 +2,11 @@ import { sendError } from "@/middleware/response";
 import { requestLogger } from "@/middleware/requestLogger";
 import cors from "cors";
 import express from "express";
-import { rateLimit } from "express-rate-limit";
+import { env } from "@/config/env";
 import helmet from "helmet";
 import { createGlobalRateLimit } from "@/middleware/rate-limit";
 
-export function configureSecurity(
-  app: express.Express,
-  origins: string[],
-): void {
+export function configureSecurity(app: express.Express): void {
   app.disable("x-powered-by");
   app.use(helmet());
   app.use(requestLogger());
@@ -20,7 +17,7 @@ export function configureSecurity(
   app.use(createGlobalRateLimit());
   app.use(
     cors({
-      origin: origins,
+      origin: env.CORS_ORIGINS,
       methods: ["GET", "POST", "PATCH", "DELETE"],
       allowedHeaders: ["Authorization", "Content-Type"],
       exposedHeaders: ["X-Request-Id"],

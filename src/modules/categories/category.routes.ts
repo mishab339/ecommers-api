@@ -4,7 +4,7 @@ import { Router } from "express";
 import { authorize } from "@/modules/auth/middlewares/auth.middleware";
 import * as categoryController from "@/modules/categories/category.controller";
 
-export function categoryRoutes(secret: string): Router {
+export function categoryRoutes(): Router {
   const router = Router();
 
   /**
@@ -54,7 +54,7 @@ export function categoryRoutes(secret: string): Router {
    *         $ref: "#/components/responses/Failure"
    */
   router.get("/", categoryController.listCategories);
-  router.use(authorize(secret, "admin"));
+  router.use(authorize("admin"));
 
   /**
    * @openapi

@@ -8,7 +8,7 @@ import { User } from '../../src/modules/users/user.model';
 
 jest.setTimeout(60000);
 const database = 'riolabs_test_' + randomUUID().replaceAll('-', '');
-const api = request(createApp(randomUUID()));
+const api = request(createApp());
 const credentials = { email: 'sessions@example.com', password: 'test-sessions-only' };
 const auth = '/api/v1/auth';
 const login = () => api.post(auth + '/login').send(credentials).expect(200);

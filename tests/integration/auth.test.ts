@@ -3,13 +3,13 @@ import { Session } from '../../src/modules/auth/session.model';
 import request from 'supertest';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import { env } from '@/config/env';
 import { createApp } from '../../src/app';
 import { authorize } from '../../src/modules/auth/middlewares/auth.middleware';
 import { User } from '../../src/modules/users/user.model';
 import express from 'express';
 
-const secret = 'test-only-secret';
-const app = createApp(secret);
+const app = createApp();
 const credentials = { email: 'maya@example.com', password: 'test-password' };
 const registration = { ...credentials, name: 'Maya' };
 const register = '/api/v1/auth/register';
@@ -26,7 +26,7 @@ it('rejects role injection and invalid passwords', async () => {
 it('rejects missing, expired and forged tokens', async () => {
   await request(app).get(profile).expect(401);
   for (const token of [
-    jwt.sign({}, secret, { expiresIn: -1, issuer: 'riolabs', subject: new User().id }),
+    jwt.sign({}, env.JWT_SECRET, { expiresIn: -1, issuer: 'riolabs', subject: new User().id }),
     jwt.sign({}, 'wrong', { expiresIn: 60, issuer: 'riolabs', subject: new User().id }),
   ]) {
     await request(app).get(profile).auth(token, { type: 'bearer' }).expect(401);
@@ -53,7 +53,7 @@ it('hashes passwords, authenticates customers and enforces current roles and sta
   expect(me.body.data).toEqual(created.body.data);
 
   const admin = express();
-  admin.get('/', authorize(secret, 'admin'), (_req, res) => { res.sendStatus(204); });
+  admin.get('/', authorize('admin'), (_req, res) => { res.sendStatus(204); });
   admin.use(handleError);
   await request(admin).get('/').set('Authorization', bearer).expect(403);
   find.mockResolvedValue({ ...stored, role: 'admin' });

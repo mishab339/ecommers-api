@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { createApp } from '../../src/app';
 
-const app = createApp('test-only-secret');
+const app = createApp();
 
 it('reports API liveness without a database', async () => {
   await request(app).get('/api/v1/health').expect(200, { success: true, message: 'OK', data: { status: 'ok' } });

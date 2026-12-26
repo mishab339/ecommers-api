@@ -1,3 +1,5 @@
+import { Category } from '@/modules/categories/category.model';
+import { migrateLegacyCatalog } from '@/modules/categories/category.service';
 import { randomUUID } from 'node:crypto';
 import { startSession } from '../../src/modules/auth/auth.service';
 import mongoose from 'mongoose';
@@ -10,8 +12,7 @@ import { Order } from '../../src/modules/orders/order.model';
 
 jest.setTimeout(30000);
 const database = 'riolabs_test_' + randomUUID().replaceAll('-', '');
-const secret = randomUUID();
-const api = request(createApp(secret));
+const api = request(createApp());
 const products = '/api/v1/products';
 const orders = '/api/v1/orders';
 const categories = '/api/v1/categories';
@@ -23,7 +24,7 @@ let leaf: string;
 
 async function account(role: string): Promise<string> {
   const user = await User.create({ name: role, role, passwordHash: 'unused', email: randomUUID() + '@example.com' });
-  return 'Bearer ' + (await startSession(user.id, secret)).accessToken;
+  return 'Bearer ' + (await startSession(user.id)).accessToken;
 }
 
 async function category(name: string, parentId: string | null = null): Promise<string> {
@@ -169,4 +170,46 @@ it('blocks cancellation after shipping even within the first day', async () => {
   }
   await cancel(id).expect(409);
   expect(await stock(productId)).toBe(2);
+});
+
+it('updates descendant paths and product filters when moving a whole branch', async () => {
+  const oldRoot = await category('Music');
+  const newRoot = await category('Studio');
+  const branch = await category('Instruments', oldRoot);
+  const child = await category('Strings', branch);
+  const grandchild = await category('Guitars', child);
+  const data = { ...product('Guitar'), categoryId: grandchild };
+  await api.post(products).set('Authorization', admin).send(data).expect(201);
+  const count = async (categoryId: string) => {
+    const result = await api.get(products).query({ categoryId }).expect(200);
+    return result.body.data.total;
+  };
+  expect(await count(oldRoot)).toBe(1);
+  const moveBranch = (parentId: string | null) => api.patch(categories + '/' + branch)
+    .set('Authorization', admin).send({ parentId });
+  await moveBranch(newRoot).expect(200);
+  expect((await Category.findById(grandchild))?.ancestors).toEqual([newRoot, branch, child]);
+  expect(await count(oldRoot)).toBe(0);
+  expect(await count(newRoot)).toBe(1);
+  await moveBranch(null).expect(200);
+  expect((await Category.findById(grandchild))?.ancestors).toEqual([branch, child]);
+  expect(await count(branch)).toBe(1);
+  expect(await count(newRoot)).toBe(0);
+  await api.post(categories).set('Authorization', admin).send({ name: 'INSTRUMENTS' }).expect(409);
+});
+
+it('imports an unordered legacy hierarchy once and preserves product references', async () => {
+  const parent = new mongoose.Types.ObjectId().toHexString();
+  const child = new mongoose.Types.ObjectId().toHexString();
+  const legacy = mongoose.connection.collection<{ _id: string; categories: Category[] }>('catalogs');
+  await legacy.insertOne({ _id: 'main', categories: [
+    { id: child, name: 'Cameras', parentId: parent },
+    { id: parent, name: 'Photography', parentId: null },
+  ] });
+  await Product.create({ ...product('Camera'), categoryId: child, effectivePrice: 12.35 });
+  await migrateLegacyCatalog();
+  await migrateLegacyCatalog();
+  expect((await Category.findById(child))?.ancestors).toEqual([parent]);
+  const result = await api.get(products).query({ categoryId: parent }).expect(200);
+  expect(result.body.data.products[0].categoryId).toBe(child);
 });

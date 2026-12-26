@@ -1,4 +1,4 @@
-import { model, Schema } from 'mongoose';
+import { model, Schema, Types } from 'mongoose';
 
 export interface Category {
   id: string;
@@ -6,16 +6,17 @@ export interface Category {
   parentId: string | null;
 }
 
-const categorySchema = new Schema<Category>({
-  id: { type: String, required: true },
-  name: { type: String, required: true },
-  parentId: { type: String, default: null },
-}, { _id: false, id: false });
+const categorySchema = new Schema({
+  _id: { type: String, default: () => new Types.ObjectId().toHexString() },
+  name: { type: String, required: true, trim: true },
+  parentId: { type: String, ref: 'Category', default: null },
+  ancestors: [{ type: String, ref: 'Category' }],
+});
 
-// A flat, versioned catalog keeps hierarchy edits atomic on standalone MongoDB.
-const catalogSchema = new Schema({
-  _id: { type: String, required: true },
-  categories: { type: [categorySchema], default: [] },
-}, { optimisticConcurrency: true });
+categorySchema.index({ ancestors: 1 });
+categorySchema.index({ parentId: 1, name: 1 }, {
+  unique: true,
+  collation: { locale: 'en', strength: 2 },
+});
 
-export const Catalog = model('Catalog', catalogSchema);
+export const Category = model('Category', categorySchema);

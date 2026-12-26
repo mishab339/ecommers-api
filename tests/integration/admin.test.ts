@@ -8,7 +8,7 @@ import { User } from '../../src/modules/users/user.model';
 
 jest.setTimeout(30000);
 const database = 'riolabs_test_' + randomUUID().replaceAll('-', '');
-const api = request(createApp(randomUUID()));
+const api = request(createApp());
 const categories = '/api/v1/categories';
 const users = '/api/v1/users';
 const password = 'integration-only';

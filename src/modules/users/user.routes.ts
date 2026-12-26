@@ -4,10 +4,10 @@ import { Router } from 'express';
 import { authorize } from '@/modules/auth/middlewares/auth.middleware';
 import * as userController from '@/modules/users/user.controller';
 
-export function userRoutes(secret: string): Router {
+export function userRoutes(): Router {
   const router = Router();
 
-  router.use(authorize(secret, 'admin'));
+  router.use(authorize('admin'));
 
   /**
    * @openapi

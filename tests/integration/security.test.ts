@@ -1,8 +1,9 @@
 import request from 'supertest';
+import { env } from '@/config/env';
 import { createApp } from '../../src/app';
 import { User } from '../../src/modules/users/user.model';
 
-const app = createApp('test-only-secret', ['https://shop.example.com']);
+const app = createApp();
 const login = '/api/v1/auth/login';
 const health = '/api/v1/health';
 
@@ -17,11 +18,14 @@ it('sets safe response headers and generates its own request ID', async () => {
 
 it('allows browser access only for configured origins', async () => {
   const allowed = 'https://shop.example.com';
-  await request(app).options(login).set('Origin', allowed)
+  const origins = jest.replaceProperty(env, 'CORS_ORIGINS', [allowed]);
+  const configuredApp = createApp();
+  origins.restore();
+  await request(configuredApp).options(login).set('Origin', allowed)
     .set('Access-Control-Request-Method', 'POST').expect('Access-Control-Allow-Origin', allowed).expect(204);
-  const denied = await request(app).get(health).set('Origin', 'https://other.example.com');
+  const denied = await request(configuredApp).get(health).set('Origin', 'https://other.example.com');
   expect(denied.headers['access-control-allow-origin']).toBeUndefined();
-  const defaults = await request(createApp('test-only-secret')).get(health).set('Origin', allowed);
+  const defaults = await request(app).get(health).set('Origin', allowed);
   expect(defaults.headers['access-control-allow-origin']).toBeUndefined();
 });
 
@@ -44,7 +48,7 @@ it('returns generic errors when storage fails', async () => {
 });
 
 it('throttles repeated login attempts independently from other requests', async () => {
-  const isolated = createApp('test-only-secret');
+  const isolated = createApp();
   for (let attempt = 0; attempt < 30; attempt++) {
     await request(isolated).post(login).send({}).expect(422);
   }

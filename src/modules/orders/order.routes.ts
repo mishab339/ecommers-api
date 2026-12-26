@@ -4,7 +4,7 @@ import { Router } from 'express';
 import { authorize } from '@/modules/auth/middlewares/auth.middleware';
 import * as orderController from '@/modules/orders/order.controller';
 
-export function orderRoutes(secret: string): Router {
+export function orderRoutes(): Router {
   const router = Router();
 
   /**
@@ -48,7 +48,7 @@ export function orderRoutes(secret: string): Router {
    *       default:
    *         $ref: "#/components/responses/Failure"
    */
-  router.post('/', authorize(secret, 'customer'),
+  router.post('/', authorize('customer'),
     validateRequest(req => rules.validateCreateOrder(req.body)),
     orderController.createOrder);
 
@@ -87,7 +87,7 @@ export function orderRoutes(secret: string): Router {
    *       default:
    *         $ref: "#/components/responses/Failure"
    */
-  router.patch('/:id/cancel', authorize(secret, 'customer'),
+  router.patch('/:id/cancel', authorize('customer'),
     validateRequest(req => rules.validateOrderId(req.params.id)),
     orderController.cancelOrder);
 
@@ -138,10 +138,10 @@ export function orderRoutes(secret: string): Router {
    *       default:
    *         $ref: "#/components/responses/Failure"
    */
-  router.patch('/:id/status', authorize(secret, 'admin'),
+  router.patch('/:id/status', authorize('admin'),
     validateRequest(req => rules.validateOrderStatus(req.params.id, req.body)),
     orderController.updateOrderStatus);
-  router.use(authorize(secret));
+  router.use(authorize());
 
   /**
    * @openapi

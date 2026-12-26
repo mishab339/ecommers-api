@@ -11,13 +11,9 @@ import { handleError } from "@/middleware/errors";
 import { authRoutes } from "@/modules/auth/auth.routes";
 // import { apiReference } from "@scalar/express-api-reference";
 
-export function createApp(
-  secret: string,
-  origins: string[] = [],
-): express.Express {
-
+export function createApp(): express.Express {
   const app = express();
-  configureSecurity(app, origins);
+  configureSecurity(app);
   
   app.get('/openapi.yaml', (_req, res) => {
     res.type('application/yaml').send(openApiYaml);
@@ -58,11 +54,11 @@ export function createApp(
     sendSuccess(res, { status: "ok" });
   });
 
-  app.use("/api/v1/products", productRoutes(secret));
-  app.use("/api/v1/orders", orderRoutes(secret));
-  app.use("/api/v1/users", userRoutes(secret));
-  app.use("/api/v1/categories", categoryRoutes(secret));
-  app.use("/api/v1/auth", authRoutes(secret));
+  app.use("/api/v1/products", productRoutes());
+  app.use("/api/v1/orders", orderRoutes());
+  app.use("/api/v1/users", userRoutes());
+  app.use("/api/v1/categories", categoryRoutes());
+  app.use("/api/v1/auth", authRoutes());
 
   app.use((_req, res) => {
     sendError(res, 404, "Route not found");

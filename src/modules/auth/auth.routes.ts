@@ -7,7 +7,7 @@ import { authorize } from "@/modules/auth/middlewares/auth.middleware";
 import * as authController from "@/modules/auth/auth.controller";
 import { createAuthRateLimit } from "@/middleware/rate-limit";
 
-export function authRoutes(secret: string): Router {
+export function authRoutes(): Router {
   const router = Router();
   const limit = createAuthRateLimit();
 
@@ -93,7 +93,7 @@ export function authRoutes(secret: string): Router {
     "/login",
     limit,
     validateRequest((req) => rules.validateLogin(req.body)),
-    authController.login(secret),
+    authController.login,
   );
 
   /**
@@ -132,7 +132,7 @@ export function authRoutes(secret: string): Router {
     "/refresh",
     limit,
     validateRequest((req) => rules.validateRefreshToken(req.body)),
-    authController.refresh(secret),
+    authController.refresh,
   );
 
   /**
@@ -156,7 +156,7 @@ export function authRoutes(secret: string): Router {
    *       default:
    *         $ref: "#/components/responses/Failure"
    */
-  router.post("/logout", authorize(secret), authController.logout);
+  router.post("/logout", authorize(), authController.logout);
 
   /**
    * @openapi
@@ -183,7 +183,7 @@ export function authRoutes(secret: string): Router {
    *       default:
    *         $ref: "#/components/responses/Failure"
    */
-  router.get("/me", authorize(secret), authController.getProfile);
+  router.get("/me", authorize(), authController.getProfile);
 
   return router;
 }

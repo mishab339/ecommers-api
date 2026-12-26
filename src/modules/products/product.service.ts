@@ -2,26 +2,12 @@ import { getLogger } from '@/config/logger';
 import { ApiError } from '@/middleware/errors';
 import mongoose, { type FilterQuery } from 'mongoose';
 import type { ProductChanges, ProductQuery, NewProduct } from './product.validation';
-import { Catalog } from '@/modules/categories/category.model';
-import { readCategories } from '@/modules/categories/category.service';
+import { Category } from '@/modules/categories/category.model';
 import { Product } from '@/modules/products/product.model';
 
 async function categoryAndDescendantIds(root: string): Promise<string[]> {
-  const children = new Map<string, string[]>();
-  for (const category of await readCategories()) {
-    if (category.parentId) {
-      const list = children.get(category.parentId) ?? [];
-      list.push(category.id);
-      children.set(category.parentId, list);
-    }
-  }
-  const ids = new Set([root]);
-  for (const key of ids) {
-    for (const child of children.get(key) ?? []) {
-      ids.add(child);
-    }
-  }
-  return [...ids];
+  const descendants = await Category.distinct('_id', { ancestors: root });
+  return [root, ...descendants];
 }
 
 export async function listProducts(query: ProductQuery, includeInactive: boolean) {
@@ -61,9 +47,9 @@ async function saveProduct(changes: ProductChanges, productId?: string) {
     }
     product.effectivePrice = product.salePrice ?? product.price;
     // Serialize product assignment with optimistic category deletion.
-    const catalog = await Catalog.updateOne({ _id: 'main', 'categories.id': product.categoryId },
+    const category = await Category.updateOne({ _id: product.categoryId },
       { $inc: { __v: 1 } }, { session });
-    if (!catalog.matchedCount) {
+    if (!category.matchedCount) {
       throw new ApiError(422, 'Invalid category');
     }
     return product.save({ session });
